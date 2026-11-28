@@ -326,6 +326,8 @@ struct WorkforceView: View {
     @State private var cancelNotes: [String: String] = [:]
 
     @State private var openWorker: String? = nil
+    @State private var pulling = false
+    @State private var pullMsg = ""
 
     func worker(_ a: AIAccount) -> some View {
         let prov = a.kind
@@ -398,6 +400,16 @@ struct WorkforceView: View {
                         Text("AIs that plug in with MCP").font(.headline).foregroundColor(p.ink)
                         Text("MCP is a plug that lets an AI use another app. You paste a link into the AI. These take your own link: Claude, ChatGPT (web), Grok, Perplexity (Pro), Mistral, Gemini (limited), Cursor, VS Code, Claude Code, Codex CLI and Gemini CLI. Meta AI and DeepSeek do not. Copilot only through a company admin.").font(.subheadline).foregroundColor(p.ink)
                         Text("Polar is in your AI list. Add it and open it like any other AI.").font(.footnote).foregroundColor(p.soft)
+                    }
+                }
+                BridgeCard()
+                Card {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Fill my projects and Needs You").font(.headline).foregroundColor(p.ink)
+                        Text("Reads your projects and chats from ChatGPT and Claude (the ones you are signed in to on this phone) and files them here.").font(.footnote).foregroundColor(p.soft)
+                        Button(pulling ? "Reading..." : "Pull my projects and chats now") { Task { pulling = true; pullMsg = await AutoPull.runNow(store: store); pulling = false } }
+                            .buttonStyle(PrimaryButton()).disabled(pulling).accessibilityIdentifier("pullNow")
+                        if !pullMsg.isEmpty { Text(pullMsg).font(.footnote).foregroundColor(p.ink) }
                     }
                 }
                 FoldSection(id: "wake", icon: "bell.badge.fill", color: Color(hex: 0xF5A524), title: "How AIs wake each other", sub: "Tap to watch it happen") { WakeStory().padding(14).background(p.card).clipShape(RoundedRectangle(cornerRadius: 22)) }

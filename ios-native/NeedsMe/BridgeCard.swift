@@ -9,7 +9,7 @@ struct BridgeCard: View {
     @State private var token = ""
     @State private var note = ""
     @State private var busy = false
-    @State private var pname = "My AI"
+    @State private var pname = "Polar"
     func prompt(_ t: String) -> String {
         """
         Connect to my NeedsMe. It is my own private link. Add it as an MCP server (or custom connector) with these details:
@@ -28,6 +28,15 @@ struct BridgeCard: View {
             Text("LIVE LINK").font(.caption.monospaced().bold()).foregroundColor(p.soft)
             Text("Connect Polar and other AI tools").font(.title3.bold()).foregroundColor(p.ink)
             Text("Your own private link. Only you can use it. Your AI keys are never sent to it. Each AI gets its own token, so you can cut one off alone.").font(.subheadline).foregroundColor(p.soft)
+            Text("Tap the AI you want to connect").font(.footnote.bold()).foregroundColor(p.soft)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(["Polar", "Claude", "ChatGPT", "Grok", "Perplexity", "Mistral", "Gemini", "Claude Code", "Cursor", "Copilot"], id: \.self) { n in
+                        Button { pname = n; token = "" } label: { Text(n).font(.subheadline.bold()).foregroundColor(pname == n ? .loam : p.ink)
+                            .padding(.horizontal, 12).padding(.vertical, 7).background(pname == n ? Color.sprout : p.chip).clipShape(Capsule()) }.buttonStyle(.plain)
+                    }
+                }
+            }
             TextField("Name this AI (for example Claude)", text: $pname).textFieldStyle(.roundedBorder).accessibilityIdentifier("bridgeName")
             Button(busy ? "Making..." : "Make a link for this AI") { Task { await make() } }
                 .buttonStyle(PrimaryButton()).disabled(busy).accessibilityIdentifier("bridgeMake")
