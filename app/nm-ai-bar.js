@@ -79,6 +79,7 @@
   }
   function openTab(name, url) {
     if (!url) return;
+    if (window.nmBrowser && window.nmBrowser.ready()) { open = false; draw(); return window.nmBrowser.open(name, url); }
     const t = tabs[name];
     let w = t && t.w && !t.w.closed ? t.w : null;
     if (w) { try { w.focus(); } catch (e) {} } else { w = window.open(url, 'nm-' + name.replace(/\W/g, '')); tabs[name] = { w, url }; }
@@ -173,6 +174,7 @@
         ${nM ? '<div class="nmb-lab">MCP (connect with a link)</div>' + rest.slice(0, nM).map((m, i) => addBtn(m, i)).join('') : ''}
         ${rest.length > nM ? '<div class="nmb-lab">Other AIs</div>' + rest.slice(nM).map((m, i) => addBtn(m, i + nM)).join('') : ''}
         ${archd.length ? '<div class="nmb-lab">Archived</div>' + archd.map((a) => `<div class="nmb-line"><span class="nmb-row">${dot(a)}<span><b>${esc(title(a))}</b></span></span><button class="nmb-edit" data-restore="${esc(a.id)}">Restore</button></div>`).join('') : ''}
+        ${document.documentElement.getAttribute('data-nm-ext') === '1' ? '' : '<div class="nmb-note"><b>Log in inside this app:</b> add the free NeedsMe AI Browser add-on (Chrome, Edge, Brave on a computer). <a href="./NeedsMe-AI-Browser-extension.zip" download>Download</a>, unzip, then chrome://extensions &gt; Developer mode &gt; Load unpacked.</div>'}
         <details class="nmb-about"><summary>Connect Polar and other AIs (MCP)</summary>
           <p>Make your own private link. Paste it into Polar, Claude, ChatGPT or any AI that takes an MCP link. When it needs you or finishes, you get an alert on your phone and computers, even with the app closed.</p>
           <input class="nmb-in" data-mcpname placeholder="Name this AI (like Polar)" value="${esc(mcpName)}">
