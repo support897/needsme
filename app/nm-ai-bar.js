@@ -68,8 +68,25 @@
     } catch (e) { state = 'Your AI list could not load (' + e.message + ').'; }
     draw();
   }
+  // Tab strip: websites cannot be shown inside another page, so each AI gets its own named browser tab and a chip here to jump back to it
+  const tabs = {}; const strip = document.createElement('div'); strip.id = 'nm-tabs';
+  function drawTabs() {
+    const ks = Object.keys(tabs).filter((k) => tabs[k].w && !tabs[k].w.closed);
+    strip.style.display = ks.length ? 'flex' : 'none';
+    strip.innerHTML = ks.map((k) => `<span class="nmt"><button data-go="${esc(k)}">${esc(k)}</button><button data-x="${esc(k)}" aria-label="Close ${esc(k)}">×</button></span>`).join('');
+    strip.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => openTab(b.dataset.go, tabs[b.dataset.go].url)));
+    strip.querySelectorAll('[data-x]').forEach((b) => (b.onclick = () => { try { tabs[b.dataset.x].w.close(); } catch (e) {} delete tabs[b.dataset.x]; drawTabs(); }));
+  }
+  function openTab(name, url) {
+    if (!url) return;
+    const t = tabs[name];
+    let w = t && t.w && !t.w.closed ? t.w : null;
+    if (w) { try { w.focus(); } catch (e) {} } else { w = window.open(url, 'nm-' + name.replace(/\W/g, '')); tabs[name] = { w, url }; }
+    drawTabs();
+  }
+  setInterval(drawTabs, 3000);
   async function addToList(ai) { // "log in" on the web = open the AI's site; this also puts it on her list everywhere
-    window.open(ai.url, '_blank', 'noopener');
+    openTab(ai.name, ai.url);
     if (!user) return;
     try {
       const now = Date.now();
@@ -208,12 +225,14 @@
   .nmb-btn2{display:inline-block;background:#F0EAE0;border:0;border-radius:8px;padding:6px 10px;margin:3px 3px 3px 0;cursor:pointer;font:inherit;font-size:13px}.nmb-btn2.pri{background:#16120E;color:#F0EAE0}.nmb-btn2.del{color:#B3261E}
   .nmb-sw{display:block;margin:3px 8px;font-size:13px}.nmb-row2{margin-top:8px}.nmb-about{margin:8px;font-size:12.5px;color:#6B6252}.nmb-about summary{cursor:pointer;font-weight:600;color:#16120E}
   .nmb-note{font-size:12.5px;color:#6B6252;margin:6px 8px}
+  #nm-tabs{position:fixed;top:58px;left:0;right:0;z-index:99990;display:none;gap:6px;overflow-x:auto;padding:6px 10px;background:#16120Ee6;border-bottom:1px solid #3a3228}.nmt{display:inline-flex;background:#F0EAE0;border-radius:999px;white-space:nowrap}.nmt button{background:none;border:0;padding:6px 10px;cursor:pointer;font:600 13px system-ui;color:#16120E}
   @media (max-width:520px){.nmb-menu{width:calc(100vw - 24px)}}`;
   const root = document.createElement('div'); root.id = 'nm-ai-bar';
+  root.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a.nmb-row'); if (a && a.getAttribute('href') && a.getAttribute('href') !== '#') { e.preventDefault(); const nm = (a.querySelector('b') || {}).textContent || 'AI'; openTab(nm, a.href); } });
   document.addEventListener('click', (e) => { if (open && !e.composedPath().includes(root)) { open = false; draw(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) { open = false; draw(); } });
   // bottom "AI" tab = open the full list of AIs, like on the phone
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('a,button,[role=tab]'); if (b && b !== root && !root.contains(b) && (b.textContent || '').trim() === 'AI') setTimeout(() => { open = true; draw(); }, 50); });
-  const start = () => { document.head.appendChild(css); document.body.appendChild(root); draw(); load(); };
+  const start = () => { document.head.appendChild(css); document.body.appendChild(root); document.body.appendChild(strip); draw(); load(); };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
