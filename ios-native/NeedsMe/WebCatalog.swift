@@ -61,3 +61,8 @@ let webCatalog: [WebAI] = [
 ]
 
 func webAI(_ id: String) -> WebAI? { webCatalog.first { $0.id == id } }
+
+
+/// AIs that can plug into NeedsMe through MCP (a private link). They open like any other AI, and are listed together as "MCP".
+let mcpAIIds: [String] = ["polar", "claude", "claudecode", "chatgpt", "codex", "gemini", "grok", "perplexity", "mistral", "copilot", "copilotgh", "cursor", "opencode", "devin"]
+func isMCPAI(_ id: String) -> Bool { mcpAIIds.contains(id) }

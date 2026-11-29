@@ -298,6 +298,7 @@ struct WebAIScreen: View {
     @State private var checking = false
     @State private var picking = false
     @State private var editing: AIAccount?
+    @State private var mcpSheet = false
     init(account: AIAccount) { _current = State(initialValue: account) }
 
     func done() async {
@@ -346,12 +347,13 @@ struct WebAIScreen: View {
             }.padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 6).background(p.bg)
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(current.platformName).font(.system(size: 12, weight: .semibold)).foregroundColor(p.soft).lineLimit(1)
+                    Text(current.platformName + (isMCPAI(current.provider) ? "  ·  MCP" : "")).font(.system(size: 12, weight: .semibold)).foregroundColor(p.soft).lineLimit(1)
                     if !AvatarStore.shared.desc(current.id).isEmpty { Text(AvatarStore.shared.desc(current.id)).font(.system(size: 11)).foregroundColor(p.soft).lineLimit(1) }
                 }
                 Spacer()
                 Menu {
                     Button { editing = current } label: { Label(conns.isConnected(current) ? "Edit name and icon" : "Pick name, color and icon", systemImage: "pencil") }
+                    if isMCPAI(current.provider) { Button { mcpSheet = true } label: { Label("Connect \(current.platformName) through MCP", systemImage: "link") } }
                     Button { show(conns.addWeb(id: current.provider, label: "", url: current.url)) } label: { Label("Add another \(current.platformName) account", systemImage: "person.badge.plus") }
                 } label: { Image(systemName: "ellipsis").font(.system(size: 14, weight: .bold)).foregroundColor(p.ink).frame(width: 30, height: 28).background(p.chip).clipShape(Capsule()) }
                     .accessibilityIdentifier("webMore")
@@ -368,6 +370,7 @@ struct WebAIScreen: View {
         .onDisappear { AlertRouter.shared.screenUp = false }
         .onChange(of: current.id) { AlertRouter.shared.viewing = $0 }
         .onReceive(AlertRouter.shared.$open) { if let a = $0 { show(a); AlertRouter.shared.open = nil } }
+        .sheet(isPresented: $mcpSheet) { ScrollView { BridgeCard(name: current.platformName).padding() }.background(p.bg.ignoresSafeArea()).environment(\.palette, p) }
         .sheet(isPresented: $picking) { AddTabSheet(onPick: { show($0) }).environment(\.palette, p) }
         .sheet(item: $editing) { AccountEditor(account: $0, onRemoved: { if let n = tabs.accounts.first(where: { conns.account($0.id) != nil }) { current = n } else { dismiss() } }).environment(\.palette, p) }
     }

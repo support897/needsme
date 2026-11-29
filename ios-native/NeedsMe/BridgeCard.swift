@@ -9,7 +9,8 @@ struct BridgeCard: View {
     @State private var token = ""
     @State private var note = ""
     @State private var busy = false
-    @State private var pname = "Polar"
+    @State private var pname: String
+    init(name: String = "Polar") { _pname = State(initialValue: name) }
     func prompt(_ t: String) -> String {
         """
         Connect to my NeedsMe. It is my own private link. Add it as an MCP server (or custom connector) with these details:

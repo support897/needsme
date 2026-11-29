@@ -61,8 +61,20 @@ struct AddTabSheet: View {
                     }
                     Section { EmptyView() } header: { Text("More AIs to add").font(.footnote.bold()).foregroundColor(p.soft).textCase(nil) }
                 }
+                let mcpItems = mcpAIIds.compactMap { id in webCatalog.first { $0.id == id } }.filter { match($0.name) }
+                if !mcpItems.isEmpty {
+                    Section("MCP (connect with a link)") {
+                        ForEach(mcpItems) { w in
+                            Button { pick(w) } label: {
+                                HStack(spacing: 12) { AIFace(label: w.name, size: 30); Text(w.name).foregroundColor(p.ink); Spacer()
+                                    Text("MCP").font(.caption2.bold()).foregroundColor(.loam).padding(.horizontal, 7).padding(.vertical, 3).background(Color.sprout).clipShape(Capsule())
+                                    if conns.accounts(forId: w.id).contains(where: { conns.isConnected($0) }) { Image(systemName: "checkmark").foregroundColor(.sprout) } }
+                            }
+                        }
+                    }
+                }
                 ForEach(groups, id: \.self) { g in
-                    let items = webCatalog.filter { $0.group == g && !$0.url.isEmpty && match($0.name) }
+                    let items = webCatalog.filter { $0.group == g && !$0.url.isEmpty && match($0.name) && !isMCPAI($0.id) }
                     if !items.isEmpty {
                         Section(g) {
                             ForEach(items) { w in
