@@ -174,9 +174,15 @@ final class AIConnections: ObservableObject {
     }
 
     /// Every account you have signed into or opened, so the switcher never hides one. Confirmed ones come first.
+    @Published var archived: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "nm.archivedAIs") ?? [])
+    func setArchived(_ id: String, _ on: Bool) {
+        if on { archived.insert(id) } else { archived.remove(id) }
+        UserDefaults.standard.set(Array(archived), forKey: "nm.archivedAIs")
+    }
+    var archivedAccounts: [AIAccount] { accounts.filter { archived.contains($0.id) } }
     var mine: [AIAccount] {
         let seen = OpenTabs.shared.seen
-        let m = accounts.filter { isConnected($0) || seen.contains($0.id) }
+        let m = accounts.filter { !archived.contains($0.id) && (isConnected($0) || seen.contains($0.id)) }
         return m.filter { isConnected($0) } + m.filter { !isConnected($0) }
     }
 

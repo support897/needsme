@@ -89,7 +89,13 @@ struct NeedsMeView: View {
                             .background(Color.cardTone.opacity(0.9)).foregroundColor(.loam).clipShape(Capsule())
                     }.accessibilityIdentifier("needOpen-" + n.id)
                 }
-                if !n.url.isEmpty, let link = URL(string: n.url) {
+                if let acct = AIConnections.shared.accounts.first(where: { $0.label == n.ai }) {
+                    Button { AlertRouter.shared.open = acct } label: {
+                        Label("Go to \(n.ai)", systemImage: "arrow.up.right.circle.fill").font(.system(size: 14, weight: .semibold))
+                            .padding(.vertical, 10).padding(.horizontal, 14)
+                            .background(Color.loam).foregroundColor(.bone).clipShape(Capsule())
+                    }.buttonStyle(.plain).accessibilityIdentifier("needGo-" + n.id)
+                } else if !n.url.isEmpty, let link = URL(string: n.url) {
                     Link(destination: link) {
                         Label("Open the chat", systemImage: "arrow.up.right.circle.fill").font(.system(size: 14, weight: .semibold))
                             .padding(.vertical, 10).padding(.horizontal, 14)
@@ -115,6 +121,7 @@ struct ProjectsView: View {
     @Environment(\.palette) var p
     @State private var adding = false
     @State private var newName = ""
+    @State private var toDelete: String?
 
     func needsCount(_ name: String) -> Int {
         let roomIds = Set(store.rooms.filter { $0.project == name }.map { $0.id })
@@ -153,11 +160,30 @@ struct ProjectsView: View {
                                 if k > 0 { Text(k == 1 ? "1 needs you" : "\(k) need you").font(.system(size: 12, weight: .bold)).foregroundColor(.loam).padding(.horizontal, 6) }
                             }
                         }.buttonStyle(.plain).accessibilityIdentifier("project-" + name)
+                        .contextMenu {
+                            Button { store.archiveProject(name, true) } label: { Label("Archive", systemImage: "archivebox") }
+                            Button(role: .destructive) { toDelete = name } label: { Label("Delete", systemImage: "trash") }
+                        }
+                    }
+                    let arch = store.archivedProjects.filter { store.allProjects.contains($0) }
+                    if !arch.isEmpty {
+                        Text("Archived").font(.headline).foregroundColor(.loam).padding(.top, 10)
+                        ForEach(arch, id: \.self) { name in
+                            HStack {
+                                Text(name).foregroundColor(.loam); Spacer()
+                                Button("Restore") { store.archiveProject(name, false) }.buttonStyle(SoftButton()).frame(maxWidth: 100)
+                                Button(role: .destructive) { toDelete = name } label: { Image(systemName: "trash") }
+                            }.padding(12).background(Color.cardTone.opacity(0.6)).clipShape(RoundedRectangle(cornerRadius: 16))
+                        }
                     }
                 }.padding(.horizontal, 18).padding(.bottom, 12)
             }
             .lookBg().navigationTitle("Projects")
             .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("New project") { newName = ""; adding = true }.accessibilityIdentifier("newProject") } }
+            .alert("Delete this project?", isPresented: Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } })) {
+                Button("Delete", role: .destructive) { if let t = toDelete { store.deleteProject(t) }; toDelete = nil }
+                Button("Cancel", role: .cancel) { toDelete = nil }
+            } message: { Text("This removes its tasks and the notes that only belong to it. It cannot be undone. Archive keeps everything.") }
             .alert("New project", isPresented: $adding) {
                 TextField("Project name", text: $newName)
                 Button("Add") { store.addProject(newName) }

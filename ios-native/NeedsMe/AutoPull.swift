@@ -11,7 +11,7 @@ enum AutoPull {
     /// Every AI account on this phone that is signed in and has the "Pull chats and projects" switch on.
     static func targets(force: Bool) -> [AIAccount] {
         AIConnections.shared.accounts.filter { a in
-            DoorReader.js(a.provider) != nil && AlertPrefs.shared.on(a.id, "uchats") &&
+            DoorReader.js(a.provider) != nil && !AIConnections.shared.archived.contains(a.id) && AlertPrefs.shared.on(a.id, "uchats") &&
             (AIConnections.shared.isConnected(a) || OpenTabs.shared.seen.contains(a.id) || force)
         }
     }

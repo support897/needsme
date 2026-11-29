@@ -58,7 +58,7 @@ enum DoorReader {
 enum DoorFiler {
     @MainActor
     static func file(_ store: Store, source: String, projects: [ProjectImport.Found], chats: [String]) -> String {
-        let have = Set(store.projects.map { $0.lowercased() })
+        let have = Set(store.allProjects.map { $0.lowercased() })
         var added: [String] = []; var already = 0
         for f in projects {
             if have.contains(f.name.lowercased()) { already += 1; continue }

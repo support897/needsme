@@ -128,7 +128,8 @@ struct AccountEditor: View {
                     if av.has(account.id) { Button("Back to the default icon") { av.clear(account.id) }.buttonStyle(SoftButton()) }
                     Text("Tip: a photo can be any picture from your library.").font(.footnote).foregroundColor(p.soft)
                     AlertTicks(id: account.id).padding(.top, 8)
-                    Button(role: .destructive) { confirmRemove = true } label: { Text("Remove this account") }.padding(.top, 8)
+                    Button { conns.setArchived(account.id, !conns.archived.contains(account.id)); dismiss() } label: { Text(conns.archived.contains(account.id) ? "Restore this account" : "Archive this account (hide it, keep everything)") }.padding(.top, 8)
+                    Button(role: .destructive) { confirmRemove = true } label: { Text("Delete this account") }.padding(.top, 4)
                 }.padding()
             }
             .scrollDismissesKeyboard(.interactively)

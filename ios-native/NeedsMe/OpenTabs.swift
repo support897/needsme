@@ -61,6 +61,14 @@ struct AddTabSheet: View {
                     }
                     Section { EmptyView() } header: { Text("More AIs to add").font(.footnote.bold()).foregroundColor(p.soft).textCase(nil) }
                 }
+                if query.isEmpty && !conns.archivedAccounts.isEmpty {
+                    Section("Archived") {
+                        ForEach(conns.archivedAccounts) { a in
+                            HStack { AIFace(label: a.label, size: 30); Text(a.label).foregroundColor(p.ink); Spacer()
+                                Button("Restore") { conns.setArchived(a.id, false) }.buttonStyle(.bordered) }
+                        }
+                    }
+                }
                 let mcpItems = mcpAIIds.compactMap { id in webCatalog.first { $0.id == id } }.filter { match($0.name) }
                 if !mcpItems.isEmpty {
                     Section("MCP (connect with a link)") {

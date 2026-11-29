@@ -5,6 +5,8 @@ struct ProjectView: View {
     @EnvironmentObject var store: Store
     @Environment(\.palette) var p
     @State private var seg = 0
+    @State private var confirmDel = false
+    @Environment(\.dismiss) var dismiss
     var projectNeeds: [NeedItem] {
         let roomIds = Set(store.rooms.filter { $0.project == name }.map { $0.id })
         return store.needs.filter { $0.status == "open" && roomIds.contains($0.roomId) }
@@ -125,6 +127,14 @@ struct ProjectView: View {
         }
         .lookBg()
         .navigationTitle(name).navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Menu {
+            Button { store.archiveProject(name, !store.archivedProjects.contains(name)) } label: { Label(store.archivedProjects.contains(name) ? "Restore" : "Archive", systemImage: "archivebox") }
+            Button(role: .destructive) { confirmDel = true } label: { Label("Delete project", systemImage: "trash") }
+        } label: { Image(systemName: "ellipsis.circle") } } }
+        .alert("Delete this project?", isPresented: $confirmDel) {
+            Button("Delete", role: .destructive) { store.deleteProject(name); dismiss() }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("This removes its tasks and the notes that only belong to it. Archive keeps everything.") }
         .sheet(item: $asking) { AskAISheet(task: $0, project: name).environmentObject(store).environment(\.palette, p) }
     }
 }

@@ -89,6 +89,7 @@ final class Store: ObservableObject {
     @Published var user: User?
     @Published var tasks: [TaskItem] = []
     @Published var manualProjects: [String] = []
+    @Published var archivedProjects: [String] = []
     @Published var notes: [NoteItem] = []
     @Published var rooms: [RoomItem] = []
     @Published var needs: [NeedItem] = []
@@ -140,8 +141,25 @@ final class Store: ObservableObject {
         startScheduler()
     }
 
-    var projects: [String] {
+    var allProjects: [String] {
         Array(Set(tasks.map { $0.area }.filter { !$0.isEmpty } + notes.flatMap { $0.projects } + manualProjects)).sorted()
+    }
+    /// Projects you see. Archived ones are hidden here and listed under "Archived".
+    var projects: [String] { allProjects.filter { !archivedProjects.contains($0) } }
+
+    func archiveProject(_ name: String, _ on: Bool) {
+        if on { if !archivedProjects.contains(name) { archivedProjects.append(name) } } else { archivedProjects.removeAll { $0 == name } }
+        col("settings")?.document("app").setData(["archivedProjects": on ? FieldValue.arrayUnion([name]) : FieldValue.arrayRemove([name]), "updatedAt": FieldValue.serverTimestamp()], merge: true)
+    }
+    /// Deletes a project for good: its tasks, the notes that only belong to it, and its name. Other projects' notes stay.
+    func deleteProject(_ name: String) {
+        for t in tasks where t.area == name { deleteTask(t) }
+        for n in notes where n.projects.contains(name) {
+            let rest = n.projects.filter { $0 != name }
+            if rest.isEmpty { deleteNote(n) } else { setProjects(n, rest) }
+        }
+        manualProjects.removeAll { $0 == name }; archivedProjects.removeAll { $0 == name }
+        col("settings")?.document("app").setData(["manualProjects": FieldValue.arrayRemove([name]), "archivedProjects": FieldValue.arrayRemove([name]), "updatedAt": FieldValue.serverTimestamp()], merge: true)
     }
     func progress(_ p: String) -> (done: Int, total: Int) {
         let t = tasks.filter { $0.area == p }; return (t.filter { $0.isDone }.count, t.count)
@@ -195,9 +213,10 @@ final class Store: ObservableObject {
                 guard let snap else { return }
                 let raw = snap.data()?["theme"] as? String
                 let manual = (snap.data()?["manualProjects"] as? [String]) ?? []
+                let arch = (snap.data()?["archivedProjects"] as? [String]) ?? []
                 Task { @MainActor in
                     guard let me = self else { return }
-                    me.manualProjects = manual
+                    me.manualProjects = manual; me.archivedProjects = arch
                     me.cloudName = snap.data()?["name"] as? String
                     me.cloudTheme = raw.map { AppTheme.from($0).rawValue }
                     me.cloudThemeLoaded = true
