@@ -13,7 +13,17 @@
     { id: 'perplexity', name: 'Perplexity', url: 'https://www.perplexity.ai/' },
     { id: 'grok', name: 'Grok', url: 'https://grok.com/' },
     { id: 'polar', name: 'Polar', url: 'https://polarbrowser.com/' },
+    { id: 'claudecode', name: 'Claude Code (web)', url: 'https://claude.ai/code' },
+    { id: 'codex', name: 'ChatGPT Codex', url: 'https://chatgpt.com/codex' },
+    { id: 'mistral', name: 'Le Chat (Mistral)', url: 'https://chat.mistral.ai/chat' },
+    { id: 'copilotgh', name: 'GitHub Copilot', url: 'https://github.com/copilot' },
+    { id: 'cursor', name: 'Cursor (web agents)', url: 'https://cursor.com/agents' },
+    { id: 'opencode', name: 'OpenCode', url: 'https://opencode.ai/' },
+    { id: 'devin', name: 'Devin', url: 'https://app.devin.ai/' },
   ];
+  const MCP = ['polar', 'claude', 'claudecode', 'chatgpt', 'codex', 'gemini', 'grok', 'perplexity', 'mistral', 'copilot', 'copilotgh', 'cursor', 'opencode', 'devin'];
+  const arch = () => { try { return JSON.parse(localStorage.getItem('nm.arch') || '[]'); } catch (e) { return []; } };
+  const setArch = (id, on) => { const l = arch().filter((x) => x !== id); if (on) l.push(id); localStorage.setItem('nm.arch', JSON.stringify(l)); };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let list = [], state = 'Loading your AIs…', open = false, user = null;
 
@@ -104,7 +114,7 @@
       ${sw('nf', 'done', 'It finishes or replies', nf)}${sw('nf', 'needs', 'It needs me', nf)}${sw('nf', 'msgs', 'A new message comes', nf)}
       <div class="nmb-lab">Use it in NeedsMe</div>
       ${sw('use', 'chats', 'Pull its chats and projects', use)}${sw('use', 'needs', 'Find what needs me', use)}${sw('use', 'updates', 'Show its updates', use)}
-      <div class="nmb-row2"><button class="nmb-btn2 pri" data-save>Save</button><button class="nmb-btn2" data-cancel>Cancel</button><button class="nmb-btn2 del" data-del>Remove</button></div>
+      <div class="nmb-row2"><button class="nmb-btn2 pri" data-save>Save</button><button class="nmb-btn2" data-cancel>Cancel</button><button class="nmb-btn2" data-arch>Archive</button><button class="nmb-btn2 del" data-del>Delete</button></div>
     </div>`;
   }
   function pickImage(file, cb) {
@@ -132,15 +142,20 @@
   }
   const title = (a) => (a.name && a.name !== 'Main' ? (a.aiName || a.ai) + ' · ' + a.name : (a.aiName || a.ai));
   function draw() {
-    const live = list.filter((a) => !a.del);
-    const rest = MAIN.filter((m) => !live.some((a) => a.ai === m.id));
+    const all = list.filter((a) => !a.del), live = all.filter((a) => !arch().includes(a.id)), archd = all.filter((a) => arch().includes(a.id));
+    const rest0 = MAIN.filter((m) => !all.some((a) => a.ai === m.id));
+    const rest = rest0.filter((m) => MCP.includes(m.id)).concat(rest0.filter((m) => !MCP.includes(m.id)));
+    const addBtn = (m, i) => `<button class="nmb-row" role="menuitem" data-add="${i}"><span class="nmb-dot">${esc(m.name[0])}</span><span><b>${esc(m.name)}</b><small>${MCP.includes(m.id) ? 'MCP · ' : ''}Open and add to my list</small></span></button>`;
+    const nM = rest.filter((m) => MCP.includes(m.id)).length;
     root.innerHTML = `<button class="nmb-btn" aria-expanded="${open}" aria-haspopup="true">Your AIs${live.length ? ' (' + live.length + ')' : ''} <span aria-hidden="true">▾</span></button>` +
       (open ? `<div class="nmb-menu" role="menu">
         ${state ? `<p class="nmb-note">${esc(state)}</p>` : ''}
         <div class="nmb-lab">Already logged in</div>
         ${live.length ? live.map((a, i) => editing === a.id ? editor(a) : `<div class="nmb-line"><a class="nmb-row" role="menuitem" href="${esc(a.url || '#')}" target="_blank" rel="noopener">${dot(a)}<span><b>${esc(title(a))}</b>${a.desc ? `<small>${esc(a.desc)}</small>` : ''}</span></a><button class="nmb-edit" data-edit="${esc(a.id)}">Edit</button></div>`).join('') : `<p class="nmb-note">None yet. Log in to an AI below, or on your phone or computer. It shows here too.</p>`}
         <div class="nmb-lab">Not logged in yet</div>
-        ${rest.map((m, i) => `<button class="nmb-row" role="menuitem" data-add="${i}"><span class="nmb-dot">${esc(m.name[0])}</span><span><b>${esc(m.name)}</b><small>Open and add to my list</small></span></button>`).join('')}
+        ${nM ? '<div class="nmb-lab">MCP (connect with a link)</div>' + rest.slice(0, nM).map((m, i) => addBtn(m, i)).join('') : ''}
+        ${rest.length > nM ? '<div class="nmb-lab">Other AIs</div>' + rest.slice(nM).map((m, i) => addBtn(m, i + nM)).join('') : ''}
+        ${archd.length ? '<div class="nmb-lab">Archived</div>' + archd.map((a) => `<div class="nmb-line"><span class="nmb-row">${dot(a)}<span><b>${esc(title(a))}</b></span></span><button class="nmb-edit" data-restore="${esc(a.id)}">Restore</button></div>`).join('') : ''}
         <details class="nmb-about"><summary>Connect Polar and other AIs (MCP)</summary>
           <p>Make your own private link. Paste it into Polar, Claude, ChatGPT or any AI that takes an MCP link. When it needs you or finishes, you get an alert on your phone and computers, even with the app closed.</p>
           <input class="nmb-in" data-mcpname placeholder="Name this AI (like Polar)" value="${esc(mcpName)}">
@@ -167,12 +182,14 @@
       const ni = ed.querySelector('[data-noimg]'); if (ni) ni.onclick = () => { draft.img = ''; draw(); };
       ed.querySelector('[data-cancel]').onclick = () => { editing = null; isNew = null; draw(); };
       ed.querySelector('[data-save]').onclick = async () => { try { const d = Object.assign({}, draft, { at: Date.now(), del: false }); await saveList((c) => c.map((x) => (x.id === d.id ? d : x))); state = ''; } catch (e) { state = 'Could not save (' + e.message + ').'; } editing = null; isNew = null; draw(); };
+      ed.querySelector('[data-arch]').onclick = () => { setArch(draft.id, true); editing = null; isNew = null; draw(); };
       ed.querySelector('[data-del]').onclick = async () => { try { await saveList((c) => c.map((x) => (x.id === draft.id ? Object.assign({}, x, { del: true, at: Date.now() }) : x))); } catch (e) { state = 'Could not remove (' + e.message + ').'; } editing = null; isNew = null; draw(); };
     }
     const mn = root.querySelector('[data-mcpname]'); if (mn) mn.oninput = () => { mcpName = mn.value; };
     const mm = root.querySelector('[data-mcpmake]'); if (mm) mm.onclick = makeMcp;
     const mc = root.querySelector('[data-mcpcopy]'); if (mc) mc.onclick = async () => { try { await navigator.clipboard.writeText(mcpPrompt(mcpToken)); mcpNote = 'Copied.'; } catch { root.querySelector('[data-mcpbox]').select(); mcpNote = 'Select all and copy.'; } draw(); };
     root.querySelectorAll('details.nmb-about').forEach((d) => { if (d.querySelector('[data-mcpname]') && (mcpToken || mcpNote)) d.open = true; });
+    root.querySelectorAll('[data-restore]').forEach((b) => (b.onclick = () => { setArch(b.dataset.restore, false); draw(); }));
     root.querySelectorAll('[data-add]').forEach((b) => (b.onclick = () => addToList(rest[+b.dataset.add])));
   }
   const css = document.createElement('style');
