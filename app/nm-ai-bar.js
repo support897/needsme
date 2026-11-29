@@ -60,11 +60,11 @@
     try {
       const r = await fetch(docUrl(user.uid), { headers: { Authorization: 'Bearer ' + (await token(user)) } });
       if (r.status === 404) { list = []; state = ''; return draw(); }
-      if (r.status === 429) { state = 'Your AI list could not load: the Needs Me server is over its daily limit. It works again after the reset.'; return draw(); }
+      if (r.status === 429) { try { const c = JSON.parse(localStorage.getItem('nm-ai-cache') || 'null'); if (c && c.u === user.uid) { list = c.l; state = 'Showing your last saved list (server is busy, updates after reset).'; return draw(); } } catch (e) {} state = 'Your AI list could not load: the Needs Me server is over its daily limit. It works again after the reset.'; return draw(); }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const f = (await r.json()).fields || {};
       const j = JSON.parse((f.json || {}).stringValue || '{}');
-      list = (Array.isArray(j) ? j : j.accounts || []); state = '';
+      list = (Array.isArray(j) ? j : j.accounts || []); state = ''; try { localStorage.setItem('nm-ai-cache', JSON.stringify({ u: user.uid, l: list })); } catch (e) {}
     } catch (e) { state = 'Your AI list could not load (' + e.message + ').'; }
     draw();
   }
@@ -212,6 +212,8 @@
   const root = document.createElement('div'); root.id = 'nm-ai-bar';
   document.addEventListener('click', (e) => { if (open && !e.composedPath().includes(root)) { open = false; draw(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) { open = false; draw(); } });
+  // bottom "AI" tab = open the full list of AIs, like on the phone
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('a,button,[role=tab]'); if (b && b !== root && !root.contains(b) && (b.textContent || '').trim() === 'AI') setTimeout(() => { open = true; draw(); }, 50); });
   const start = () => { document.head.appendChild(css); document.body.appendChild(root); draw(); load(); };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
