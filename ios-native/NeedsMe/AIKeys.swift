@@ -55,7 +55,7 @@ enum AIProvider: String, CaseIterable, Identifiable {
         case .gemini: return "https://gemini.google.com/app"
         case .perplexity: return "https://www.perplexity.ai"
         case .grok: return "https://grok.com"
-        case .muse: return "https://muse.ai/"
+        case .muse: return "https://www.meta.ai/"
         case .deepseek: return "https://chat.deepseek.com"
         case .mistral: return "https://chat.mistral.ai"
         case .groq: return "https://console.groq.com/playground"
