@@ -99,8 +99,44 @@ enum PipPose: String { case welcome = "pip-clear", point = "pip-point-clear", ce
 struct PipArt: View {
     var pose: PipPose = .welcome
     var height: CGFloat = 120
+    @State private var bob = false
+    @State private var hop: CGFloat = 0
+    @State private var tilt: Double = 0
+    @State private var cheer = false
+    @State private var said: String? = nil
+    @State private var n = 0
+    private static let lines = ["Hi! I am Pip.", "You are doing great.", "I will tell you when an AI needs you.", "Tap me again!", "One small step is still a step.", "Hop hop!"]
     var body: some View {
-        Image(pose.rawValue).resizable().scaledToFit().frame(height: height).accessibilityHidden(true)
+        Image((cheer ? PipPose.celebrate : pose).rawValue).resizable().scaledToFit().frame(height: height)
+            .rotationEffect(.degrees(tilt))
+            .offset(y: (bob ? -height * 0.03 : height * 0.02) + hop)
+            .overlay(alignment: .top) {
+                if let t = said, height >= 50 {
+                    Text(t).font(.system(size: 13, weight: .semibold)).foregroundColor(.black)
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(Color.white, in: Capsule()).shadow(radius: 4)
+                        .fixedSize().offset(y: -height * 0.35).transition(.opacity.combined(with: .scale))
+                        .allowsHitTesting(false)
+                }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { poke() }
+            .onAppear { withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { bob = true } }
+            .accessibilityElement().accessibilityLabel("Pip, the NeedsMe mascot. Tap to say hi.")
+            .accessibilityAddTraits(.isButton)
+    }
+    private func poke() {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        cheer = true
+        withAnimation(.easeOut(duration: 0.18)) { hop = -height * 0.28; tilt = 8 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+            withAnimation(.interpolatingSpring(stiffness: 220, damping: 9)) { hop = 0; tilt = 0 }
+        }
+        withAnimation { said = Self.lines[n % Self.lines.count] }
+        n += 1
+        let mine = n
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { if mine == n { cheer = false } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { if mine == n { withAnimation { said = nil } } }
     }
 }
 
