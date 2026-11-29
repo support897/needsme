@@ -1,5 +1,5 @@
 // Logins inside the NeedsMe tabs need cookies that work inside another page (SameSite=None; Secure).
-const D = ['chatgpt.com','openai.com','claude.ai','anthropic.com','google.com','microsoft.com','live.com','grok.com','x.ai','perplexity.ai','mistral.ai','github.com','devin.ai','cursor.com','opencode.ai','polarbrowser.com'];
+const D = ["anthropic.com", "apple.com", "baidu.com", "bolt.new", "character.ai", "chatgpt.com", "claude.ai", "cohere.com", "cursor.com", "deepseek.com", "devin.ai", "doubao.com", "duck.ai", "elevenlabs.io", "facebook.com", "gamma.app", "genspark.ai", "github.com", "google.com", "grok.com", "huggingface.co", "ideogram.ai", "instagram.com", "kimi.com", "live.com", "lovable.dev", "manus.im", "meta.ai", "meta.com", "microsoft.com", "midjourney.com", "mistral.ai", "openai.com", "opencode.ai", "perplexity.ai", "phind.com", "pi.ai", "poe.com", "polarbrowser.com", "qwen.ai", "replit.com", "runwayml.com", "suno.com", "tencent.com", "v0.dev", "x.ai", "you.com", "z.ai"];
 chrome.cookies.onChanged.addListener(({ removed, cookie }) => {
   if (removed || cookie.sameSite === 'no_restriction' || !D.some((d) => cookie.domain.replace(/^\./, '').endsWith(d))) return;
   const host = cookie.domain.replace(/^\./, '');

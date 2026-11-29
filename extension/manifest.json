@@ -3,9 +3,84 @@
   "name": "NeedsMe AI Browser",
   "version": "1.0.0",
   "description": "Lets the NeedsMe web app show ChatGPT, Claude, Gemini and other AIs inside its own tabs, so you log in right there.",
-  "permissions": ["declarativeNetRequest", "cookies"],
-  "host_permissions": ["https://*.chatgpt.com/*","https://*.openai.com/*","https://*.claude.ai/*","https://*.anthropic.com/*","https://*.google.com/*","https://*.microsoft.com/*","https://*.live.com/*","https://*.grok.com/*","https://*.x.ai/*","https://*.perplexity.ai/*","https://*.mistral.ai/*","https://*.github.com/*","https://*.devin.ai/*","https://*.cursor.com/*","https://*.opencode.ai/*","https://*.polarbrowser.com/*","https://www.needsme.xyz/*","https://needsme.xyz/*"],
-  "declarative_net_request": { "rule_resources": [{ "id": "frames", "enabled": true, "path": "rules.json" }] },
-  "background": { "service_worker": "background.js" },
-  "content_scripts": [{ "matches": ["https://www.needsme.xyz/*", "https://needsme.xyz/*"], "js": ["content.js"], "run_at": "document_start" }]
+  "permissions": [
+    "declarativeNetRequest",
+    "cookies"
+  ],
+  "host_permissions": [
+    "https://*.anthropic.com/*",
+    "https://*.apple.com/*",
+    "https://*.baidu.com/*",
+    "https://*.bolt.new/*",
+    "https://*.character.ai/*",
+    "https://*.chatgpt.com/*",
+    "https://*.claude.ai/*",
+    "https://*.cohere.com/*",
+    "https://*.cursor.com/*",
+    "https://*.deepseek.com/*",
+    "https://*.devin.ai/*",
+    "https://*.doubao.com/*",
+    "https://*.duck.ai/*",
+    "https://*.elevenlabs.io/*",
+    "https://*.facebook.com/*",
+    "https://*.gamma.app/*",
+    "https://*.genspark.ai/*",
+    "https://*.github.com/*",
+    "https://*.google.com/*",
+    "https://*.grok.com/*",
+    "https://*.huggingface.co/*",
+    "https://*.ideogram.ai/*",
+    "https://*.instagram.com/*",
+    "https://*.kimi.com/*",
+    "https://*.live.com/*",
+    "https://*.lovable.dev/*",
+    "https://*.manus.im/*",
+    "https://*.meta.ai/*",
+    "https://*.meta.com/*",
+    "https://*.microsoft.com/*",
+    "https://*.midjourney.com/*",
+    "https://*.mistral.ai/*",
+    "https://*.openai.com/*",
+    "https://*.opencode.ai/*",
+    "https://*.perplexity.ai/*",
+    "https://*.phind.com/*",
+    "https://*.pi.ai/*",
+    "https://*.poe.com/*",
+    "https://*.polarbrowser.com/*",
+    "https://*.qwen.ai/*",
+    "https://*.replit.com/*",
+    "https://*.runwayml.com/*",
+    "https://*.suno.com/*",
+    "https://*.tencent.com/*",
+    "https://*.v0.dev/*",
+    "https://*.x.ai/*",
+    "https://*.you.com/*",
+    "https://*.z.ai/*",
+    "https://www.needsme.xyz/*",
+    "https://needsme.xyz/*"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "frames",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.needsme.xyz/*",
+        "https://needsme.xyz/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
 }
