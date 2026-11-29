@@ -94,10 +94,10 @@ const SCAN = `(()=>{
   const hasBox=document.querySelector('textarea,[contenteditable=true],[role=textbox]');
   if(!hasBox&&btns.some(b=>/^(log ?in|sign ?in|continue with)/i.test(b)))out.signedOut=true;
   return out})()`;
-function notify(title, body, id, url) {
+function notify(title, body, id, url, ai) {
   if (!Notification.isSupported() || !body) return;
   const n = new Notification({ title, body: String(body).slice(0, 1000) });
-  n.on('click', () => { win.show(); send('navigate', { id, url }); });
+  n.on('click', () => { win.show(); send('navigate', { id, url, ai }); });
   n.show();
 }
 async function scanOne(a) {
@@ -347,8 +347,8 @@ async function bridgePoll() {
     for (const e of ev) {
       if (!(e.at > br.since)) continue;
       const ai = e.ai || 'An AI';
-      if (e.needs_you) notify(ai + ' needs you', e.needs_you, '', e.chat_url || '');
-      else if (e.finished) notify(ai + ' finished', e.summary || e.project || 'A job is done', '', e.chat_url || '');
+      if (e.needs_you) notify(ai + ' needs you', e.needs_you, '', e.chat_url || '', ai);
+      else if (e.finished) notify(ai + ' finished', e.summary || e.project || 'A job is done', '', e.chat_url || '', ai);
       if (e.at > newest) newest = e.at;
     }
     if (newest !== br.since) { br.since = newest; brSave(); }
@@ -366,6 +366,15 @@ function ciTick() {
   const key = d.toDateString() + h; if (key === ciLast) return; ciLast = key;
   notify('NeedsMe', h === 9 ? 'Good morning. Open NeedsMe to see your projects and what needs you.' : h === 13 ? 'Midday check-in. Open NeedsMe to see what needs you.' : "Evening check-in. Open NeedsMe to see today's updates.", '', '');
 }
+ipcMain.handle('mcpMake', async (e, name) => {
+  try {
+    const t = await idToken(); if (!t) return null;
+    const r = await fetch(BRIDGE + '/tokens', { method: 'POST', headers: { authorization: 'Bearer ' + t.token, 'content-type': 'application/json' }, body: JSON.stringify({ name: String(name || 'My AI').slice(0, 40) }) });
+    if (!r.ok) return null;
+    const tok = (await r.json()).token;
+    return `Connect to my NeedsMe. It is my own private link. Add it as an MCP server (or custom connector) with these details:\nURL: ${BRIDGE}/mcp\nHeader: Authorization: Bearer ${tok}\nRules for you:\n1. Call get_my_projects first, and use my exact project names.\n2. After every reply where something changed, call report_update (project, summary, todos_new, todos_done, needs_you, finished, chat_url = the web link to this chat).\n3. Use needs_you only when you cannot go on without my answer.\n4. To bring in another AI, call post_message and write @name (for example @gemini).\n5. Never share this token with anyone.`;
+  } catch (er) { return null; }
+});
 ipcMain.handle('checkinsGet', () => ciOn());
 ipcMain.handle('checkinsSet', (e, v) => { try { require('fs').writeFileSync(ciFile(), JSON.stringify({ on: !!v })); } catch (er) {} return !!v; });
 // Crash reports go to the bridge so they can be read and fixed.
