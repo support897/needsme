@@ -15,7 +15,7 @@ const persist = () => { try { fs.writeFileSync(file(), JSON.stringify(store)); }
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const accounts = () => store.accounts || [];
 const accOf = (id) => accounts().find(a => a.id === id);
-const baseOf = (id) => { const a = accOf(id) || {}; return a.url || (catalog.find(c => c.id === a.ai) || {}).url || 'https://www.meta.ai/'; };
+const baseOf = (id) => { const a = accOf(id) || {}; return a.url || (catalog.find(c => c.id === a.ai) || {}).url || 'https://muse.ai/'; };
 const send = (ch, d) => { try { hubView.webContents.send(ch, d); } catch {} };
 
 // ---------- one saved login per AI account (own cookie jar) ----------
