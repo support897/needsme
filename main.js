@@ -38,8 +38,10 @@ ipcMain.handle('viewShow', (_e, { id, rect, href, base }) => {
   if (!signedIn || accountMode) return;
   const v = viewFor(id, base), wc = v.webContents;
   for (const [k, o] of Object.entries(views)) if (k !== id) o.setVisible(false);
-  v.setBounds({ x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) });
-  v.setVisible(true); win.contentView.addChildView(v);
+  const nb = { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) }, ob = v.getBounds();
+  if (ob.x !== nb.x || ob.y !== nb.y || ob.width !== nb.width || ob.height !== nb.height) v.setBounds(nb);
+  if (!v.getVisible()) v.setVisible(true);
+  if (!win.contentView.children.includes(v)) win.contentView.addChildView(v);
   if (href) { try { const u = new URL(href, wc.getURL() || base).href; if (u !== wc.getURL()) wc.loadURL(u); } catch {} }
 });
 ipcMain.handle('viewHide', () => hideViews());
@@ -208,9 +210,11 @@ async function checkUser() {
   applyGate();
   if (was !== signedIn) { send('user', user); if (signedIn) setTimeout(syncNow, 1500); }
 }
+let gateSig = '';
 function applyGate() {
   if (!win || !authView) return;
   const [w, h] = win.getContentSize();
+  const sig = [checking, signedIn, accountMode, w, h].join('|'); if (sig === gateSig) return; gateSig = sig; // same state: do nothing, so typing is never interrupted
   if (checking) { authView.setVisible(false); hubView.setVisible(false); hideViews(); return; }
   if (!signedIn) { hideViews(); hubView.setVisible(false); authView.setVisible(true); authView.setBounds({ x: 0, y: 0, width: w, height: h }); win.contentView.addChildView(authView); return; }
   if (accountMode) {
