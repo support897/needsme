@@ -13,7 +13,7 @@ let webCatalog: [WebAI] = [
     WebAI(id: "claude", name: "Claude", url: "https://claude.ai/", group: "Chat"),
     WebAI(id: "gemini", name: "Gemini", url: "https://gemini.google.com/app", group: "Chat"),
     WebAI(id: "grok", name: "Grok", url: "https://grok.com/", group: "Chat"),
-    WebAI(id: "muse", name: "Muse (Meta)", url: "https://www.meta.ai/", group: "Agent"),
+    WebAI(id: "muse", name: "Muse (Meta)", url: "https://muse.ai/", group: "Agent"),
     WebAI(id: "metaai", name: "Meta AI", url: "https://www.meta.ai/", group: "Chat"),
     WebAI(id: "copilot", name: "Microsoft Copilot", url: "https://copilot.microsoft.com/", group: "Chat"),
     WebAI(id: "perplexity", name: "Perplexity", url: "https://www.perplexity.ai/", group: "Chat"),
