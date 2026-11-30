@@ -63,7 +63,7 @@ function render(force){const ae=document.activeElement;if(!force&&screen==='note
  if(screen==='chats'){const i=$('#cin');if(i){i.value=draft;if(!force)i.focus();const m=$('.cmsgs');if(m)m.scrollTop=m.scrollHeight}}
  if(screen==='open'){setTimeout(syncView,0)}else if(lastShown){hub.viewHide();lastShown=false}}
 /* start */
-hub.on('status',async()=>{ST=await hub.status();if(!$('#modal'))render()});
+hub.on('status',async()=>{ST=await hub.status();const ae=document.activeElement;if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.isContentEditable)){window._rerender=1;return}if(!$('#modal'))render()});document.addEventListener('focusout',()=>setTimeout(()=>{const ae=document.activeElement;if(window._rerender&&!(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.isContentEditable))){window._rerender=0;if(!$('#modal'))render()}},300));
 hub.on('user',u=>{USER=u});
 hub.on('aiupdate',d=>{const a=acc(d.id);if(a&&(a.use||{}).updates!==false)addUpdate(d.id,'',d.text,'reply')});
 const showSync=i=>{const e=$('#syncmsg');if(e)e.textContent=i.state==='ok'?'Synced. Your list of AIs, projects, notes and chats follow your account.':i.msg};hub.on('syncstate',showSync);
