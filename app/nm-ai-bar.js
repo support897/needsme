@@ -10,7 +10,7 @@
     { id: "claude", name: "Claude", url: "https://claude.ai/" },
     { id: "gemini", name: "Gemini", url: "https://gemini.google.com/app" },
     { id: "grok", name: "Grok", url: "https://grok.com/" },
-    { id: "muse", name: "Muse (Meta)", url: "https://www.meta.ai/" },
+    { id: "muse", name: "Muse (Meta)", url: "https://muse.ai/" },
     { id: "metaai", name: "Meta AI", url: "https://www.meta.ai/" },
     { id: "copilot", name: "Microsoft Copilot", url: "https://copilot.microsoft.com/" },
     { id: "perplexity", name: "Perplexity", url: "https://www.perplexity.ai/" },
