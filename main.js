@@ -1,6 +1,7 @@
 const { nativeTheme, app, BrowserWindow, WebContentsView, ipcMain, session, Notification, shell, nativeImage } = require('electron');
 const path = require('path'), fs = require('fs');
-const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
+const CHR = process.versions.chrome || '140.0.0.0', CHRM = CHR.split('.')[0];
+const UA = process.platform === 'win32' ? `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${CHR} Safari/537.36` : `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${CHR} Safari/537.36`; // same Chrome version the app really runs, so the string is true
 nativeTheme.themeSource = 'light';
 app.userAgentFallback = UA; // looks like a normal browser so Apple/Google sign-in pages accept it
 app.setName('NeedsMe');
@@ -21,6 +22,8 @@ const send = (ch, d) => { try { hubView.webContents.send(ch, d); } catch {} };
 // ---------- one saved login per AI account (own cookie jar) ----------
 function viewFor(id, base) {
   if (views[id]) return views[id];
+  const ses0 = session.fromPartition('persist:muse-' + id);
+  if (!ses0.__nmUA) { ses0.__nmUA = 1; ses0.setUserAgent(UA); ses0.setPreloads([path.join(__dirname, 'stealth-preload.js')]); ses0.webRequest.onBeforeSendHeaders((d, cb) => { const h = d.requestHeaders; h['sec-ch-ua'] = `"Chromium";v="${CHRM}", "Google Chrome";v="${CHRM}", "Not=A?Brand";v="24"`; h['sec-ch-ua-mobile'] = '?0'; h['sec-ch-ua-platform'] = process.platform === 'win32' ? '"Windows"' : '"macOS"'; cb({ requestHeaders: h }); }); }
   const v = new WebContentsView({ webPreferences: { partition: 'persist:muse-' + id } });
   const wc = v.webContents;
   wc.setWindowOpenHandler(({ url }) => {

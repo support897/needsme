@@ -56,7 +56,7 @@ let lastShown=false,ro=null;
 function syncView(){if(screen!=='open'||!openAcc||$('#modal')||$('#pop'))return;const a=acc(openAcc),el=$('#siteArea');if(!a||!el)return;const r=el.getBoundingClientRect();hub.viewShow({id:a.id,base:baseOf(a),href:openHref,rect:{x:r.x,y:r.y,width:r.width,height:r.height}});openHref='';lastShown=true;
  if(ro)ro.disconnect();ro=new ResizeObserver(()=>{const r=el.getBoundingClientRect();if(screen==='open')hub.viewShow({id:a.id,base:baseOf(a),href:'',rect:{x:r.x,y:r.y,width:r.width,height:r.height}})});ro.observe(el)}
 function go(s){screen=s;closePop(true);const m=$('#modal');if(m)m.remove();render()}
-function render(force){const ae=document.activeElement;if(!force&&screen==='notes'&&ae&&ae.isContentEditable)return;
+function render(force,user){const ae=document.activeElement;if(!user&&ae&&(ae.isContentEditable||ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')&&!window._userRender)return;if(!force&&screen==='notes'&&ae&&ae.isContentEditable)return;
  document.documentElement.dataset.theme=S.settings.theme;syncNames();
  const split=['chats','notes','open'].includes(screen),R=S_[screen]||S_.today;
  $('#root').innerHTML=`<div id=sb class="${S.settings.col?'col':''}">${sb()}</div><div id=main style="${split?'overflow:hidden':''}">${split?'':`<div class=top><div class=ib onclick="s_('theme',S.settings.theme==='dark'?'light':'dark')" title="Theme">${ic('moon')}</div></div>`}${R()}</div>`;
@@ -68,7 +68,7 @@ hub.on('user',u=>{USER=u});
 hub.on('aiupdate',d=>{const a=acc(d.id);if(a&&(a.use||{}).updates!==false)addUpdate(d.id,'',d.text,'reply')});
 const showSync=i=>{const e=$('#syncmsg');if(e)e.textContent=i.state==='ok'?'Synced. Your list of AIs, projects, notes and chats follow your account.':i.msg};hub.on('syncstate',showSync);
 setInterval(async()=>{if(screen==='settings')showSync(await hub.syncState())},1500);
-hub.on('mode',m=>{document.body.classList.toggle('bar',m==='account');if(m==='hub')render(true)});
+let _lastMode=null;hub.on('mode',m=>{document.body.classList.toggle('bar',m==='account');if(m===_lastMode)return;_lastMode=m;if(m==='hub')render(true)});
 hub.on('navigate',({id,url,ai})=>{let x=acc(id);if(!x&&ai){const n=String(ai).toLowerCase();x=S.accounts.find(a=>(a.ai||'').toLowerCase()===n||(platOf(a).name||'').toLowerCase()===n||(disp(a)||'').toLowerCase()===n)}if(x)openAI(x.id,url)});
 window.addEventListener('resize',()=>{if(screen==='open')syncView()});
 (async()=>{const st=await hub.state();S=Object.assign(S,st||{});S.settings=Object.assign({theme:'light',col:false,goal:3,ask:true,stop:true,sent:true},S.settings||{});S.log=S.log||{answers:[]};S.log.answers=S.log.answers||[];['accounts','projects','chats','notes','updates'].forEach(k=>S[k]=S[k]||[]);S.msgs=S.msgs||{};
