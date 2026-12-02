@@ -133,8 +133,9 @@ async function scanOne(a) {
     if (!asked && ((prev.busy && nf.done !== false) || (!prev.busy && nf.msgs !== false && !win.isFocused()))) { notify(name, r.last, a.id, url); r.notified = r.last; }
     if (r.last !== prev.last && r.last !== prev.loggedLast && use.updates !== false) { send('aiupdate', { id: a.id, text: r.last.slice(0, 400) }); r.loggedLast = r.last; }
   }
+  const before = JSON.stringify([(status[a.id]||{}).busy, (status[a.id]||{}).keys, ((status[a.id]||{}).convos||[]).length]);
   status[a.id] = { busy: r.busy, keys: items.map(i => i.why), items, convos: r.convos, tail: r.tail, last: r.last || prev.last || '', notified: r.notified || prev.notified, loggedLast: r.loggedLast || prev.loggedLast, dismissed };
-  send('status');
+  if (before !== JSON.stringify([r.busy, items.map(i => i.why), (r.convos || []).length])) send('status'); // redraw only when something really changed, not every minute
 }
 async function scanAll() { for (const a of accounts()) await scanOne(a); }
 ipcMain.handle('status', () => status);

@@ -116,3 +116,5 @@ select.sel{appearance:none}.err{color:var(--warn);font-size:13px}
 .tinfo{font-size:12px;color:var(--soft);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .prow{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;cursor:pointer;font-size:14px}.prow:hover{background:var(--line)}.prow .dot{width:30px;height:30px}
 .rvbar .tab,.rvbar .tabs{-webkit-app-region:no-drag}
+
+.plat .dots{margin-left:auto;padding:2px 8px;border-radius:8px;opacity:0;font-weight:700}.plat:hover .dots{opacity:1}.plat .dots:hover{background:var(--surf2)}#sb.col .plat .dots{display:none}

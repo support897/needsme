@@ -83,3 +83,5 @@ function archAcct(id,on){let l=ARCH().filter(x=>x!==id);if(on)l.push(id);localSt
 
 let mcpName='Polar';
 async function mcpMake(){const e=$('#mcpmsg');if(e)e.textContent='Making a link for '+mcpName+'...';const p=await hub.mcpMake(mcpName);if(!p){if(e)e.textContent='Could not make a link. Sign in and try again.';return}try{await navigator.clipboard.writeText(p)}catch(x){}if(e)e.textContent='Prompt for '+mcpName+' copied. Paste it into that AI\'s chat.'}
+
+function aiMenu(id){return [{t:'Edit name, colour, picture',f:()=>acctEdit(id)},{t:'Archive (hide it, keep it)',f:()=>archAcct(id,true)},'-',{t:'Delete',red:1,f:()=>rmAcct(id)}]}
