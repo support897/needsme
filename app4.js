@@ -35,7 +35,8 @@ function loggedIn(id){const a=acc(id);if(!a)return;a.setup=false;if(a.nf&&(a.nf.
 const lite=h=>{const n=parseInt(h.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;return .299*r+.587*g+.114*b>150};
 const av=a=>a.color&&!a.img?`<span style="display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:${a.color};color:${lite(a.color)?'#16120E':'#F0EAE0'}">${a.emoji?`<span style="font-size:16px;line-height:1">${a.emoji}</span>`:ic(kindOf(a))}</span>`:a.img?`<img src="${a.img}" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`:a.emoji?`<span style="font-size:16px;line-height:1">${a.emoji}</span>`:ic(kindOf(a));
 const platRank=a=>{const i=CAT.findIndex(c=>c.id===a.ai);return i<0?999:i};
-function tabOpen(id){S.tabs=(S.tabs||[]).filter(x=>acc(x));if(!S.tabs.includes(id))S.tabs.push(id);S.tabs=S.tabs.map((x,i)=>[x,i]).sort((p,q)=>platRank(acc(p[0]))-platRank(acc(q[0]))||p[1]-q[1]).map(p=>p[0]);save()}
+function tabMove(to){const from=window._dt;window._dt=null;if(!from||from===to)return;let l=(S.tabs||[]).filter(x=>x!==from);const i=l.indexOf(to);l.splice(i<0?l.length:i,0,from);S.tabs=l;S.tabsManual=true;save();render()}
+function tabOpen(id){S.tabs=(S.tabs||[]).filter(x=>acc(x));if(!S.tabs.includes(id))S.tabs.push(id);if(S.tabsManual)return save();S.tabs=S.tabs.map((x,i)=>[x,i]).sort((p,q)=>platRank(acc(p[0]))-platRank(acc(q[0]))||p[1]-q[1]).map(p=>p[0]);save()}
 function closeTab(id,e){if(e)e.stopPropagation();S.tabs=(S.tabs||[]).filter(x=>x!==id&&acc(x));save();if(openAcc===id){const n=S.tabs[0];if(n)openAI(n);else{openAcc=null;hub.viewHide();go('today')}}else render()}
 function switchMenu(e){const items=[];const seen=[];S.accounts.slice().sort((a,b)=>platRank(a)-platRank(b)).forEach(a=>{items.push({t:(a.id===openAcc?'\u2713 ':'')+disp(a)+' \u00b7 '+platOf(a).name,on:a.id===openAcc,f:()=>openAI(a.id)})});popup(e,items.length?items:[{t:'No accounts yet',f:()=>{}}])}
 function pickTabModal(){showModal(`<h3>Open an AI</h3><input class=t id=pq placeholder="Search ${CAT.length} AIs…" oninput="pickList()" autofocus><div id=pl style="max-height:360px;overflow:auto"></div>`);pickList();setTimeout(()=>{const i=$('#pq');if(i)i.focus()},50)}
@@ -50,7 +51,7 @@ function pickList(){const q=(($('#pq')||{}).value||'').toLowerCase(),el=$('#pl')
  el.innerHTML=h||'<p class=foot>No match.</p>'}
 async function pickCat(cid){const ex0=S.accounts.find(a=>a.ai===cid);if(!ex0)return newAcct(cid);const ex=S.accounts.find(a=>a.ai===cid);if(ex){hideModal();openAI(ex.id);return}const c=cat(cid);const a={id:uid(),ai:cid,label:c.name.replace(/ \(.*\)/,'')};S.accounts.push(a);syncNames();await save(true);hideModal();openAI(a.id)}
 S_.open=()=>{const a=acc(openAcc);if(!a)return S_.connect();tabOpen(a.id);const tabs=S.tabs.map(acc).filter(Boolean);let prev=null;
- const strip=tabs.map(t=>{const sep=prev&&prev.ai!==t.ai?'<i class=tsep></i>':'';prev=t;return sep+`<div class="tab ${t.id===a.id?'on':''}" onclick="openAI('${t.id}')" title="${esc(pName(t)+(t.desc?' · '+t.desc:''))}"><span class=dot>${av(t)}</span><span class=tn>${esc(!t.label||t.label==="Main"?pName(t):t.label)}</span><span class=x onclick="closeTab('${t.id}',event)">${ic('x','s')}</span></div>`}).join('');
+ const strip=tabs.map(t=>{const sep=prev&&prev.ai!==t.ai?'<i class=tsep></i>':'';prev=t;return sep+`<div class="tab ${t.id===a.id?'on':''}" draggable="true" ondragstart="window._dt='${t.id}';event.dataTransfer.effectAllowed='move'" ondragover="event.preventDefault()" ondrop="tabMove('${t.id}')" onclick="openAI('${t.id}')" title="${esc(pName(t)+(t.desc?' · '+t.desc:''))}"><span class=dot>${av(t)}</span><span class=tn>${esc(!t.label||t.label==="Main"?pName(t):t.label)}</span><span class=x onclick="closeTab('${t.id}',event)">${ic('x','s')}</span></div>`}).join('');
  return `<div class=rv><div class=rvbar><div class=tabs><button class="tplus" onclick="switchMenu(event)" title="Switch account" style="margin-right:4px">${ic('user','s')}</button>${strip}<button class="tplus" onclick="pickTabModal()" title="Open another AI">${ic('plus','s')}</button></div><span class=grow></span><span class=tinfo>${esc(pName(a))}${a.desc?' · '+esc(a.desc):''}</span><button class="btn g sm" onclick="acctEdit('${a.id}')">${ic('user','s')} Edit</button><button class="btn g sm" onclick="acctModal('${a.ai}')">Add account</button></div>${a.setup?`<div class=row style="padding:10px 16px;border-bottom:1px solid var(--line)"><span class=grow>Log in to ${esc(pName(a))} below. When you are in, tap the button to set it up.</span><button class="btn a sm" onclick="loggedIn('${a.id}')">I'm logged in</button></div>`:''}<div id=siteArea>Loading ${esc(pName(a))}…</div></div>`};
 let lastShown=false,ro=null;
 function syncView(){if(screen!=='open'||!openAcc||$('#modal')||$('#pop'))return;const a=acc(openAcc),el=$('#siteArea');if(!a||!el)return;const r=el.getBoundingClientRect();hub.viewShow({id:a.id,base:baseOf(a),href:openHref,rect:{x:r.x,y:r.y,width:r.width,height:r.height}});openHref='';lastShown=true;
@@ -63,7 +64,7 @@ function render(force,user){const ae=document.activeElement;if(!user&&ae&&(ae.is
  if(screen==='chats'){const i=$('#cin');if(i){i.value=draft;if(!force)i.focus();const m=$('.cmsgs');if(m)m.scrollTop=m.scrollHeight}}
  if(screen==='open'){setTimeout(syncView,0)}else if(lastShown){hub.viewHide();lastShown=false}}
 /* start */
-hub.on('status',async()=>{ST=await hub.status();const ae=document.activeElement;if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.isContentEditable)){window._rerender=1;return}if(!$('#modal'))render()});document.addEventListener('focusout',()=>setTimeout(()=>{const ae=document.activeElement;if(window._rerender&&!(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.isContentEditable))){window._rerender=0;if(!$('#modal'))render()}},300));
+hub.on('status',async()=>{ST=await hub.status();importAIProjects();const ae=document.activeElement;if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.isContentEditable)){window._rerender=1;return}if(!$('#modal'))render()});document.addEventListener('focusout',()=>setTimeout(()=>{const ae=document.activeElement;if(window._rerender&&!(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.isContentEditable))){window._rerender=0;if(!$('#modal'))render()}},300));
 hub.on('user',u=>{USER=u});
 hub.on('aiupdate',d=>{const a=acc(d.id);if(a&&(a.use||{}).updates!==false)addUpdate(d.id,'',d.text,'reply')});
 const showSync=i=>{const e=$('#syncmsg');if(e)e.textContent=i.state==='ok'?'Synced. Your list of AIs, projects, notes and chats follow your account.':i.msg};hub.on('syncstate',showSync);
@@ -72,16 +73,20 @@ let _lastMode=null;hub.on('mode',m=>{document.body.classList.toggle('bar',m==='a
 hub.on('navigate',({id,url,ai})=>{let x=acc(id);if(!x&&ai){const n=String(ai).toLowerCase();x=S.accounts.find(a=>(a.ai||'').toLowerCase()===n||(platOf(a).name||'').toLowerCase()===n||(disp(a)||'').toLowerCase()===n)}if(x)openAI(x.id,url)});
 window.addEventListener('resize',()=>{if(screen==='open')syncView()});
 (async()=>{const st=await hub.state();S=Object.assign(S,st||{});S.settings=Object.assign({theme:'light',col:false,goal:3,ask:true,stop:true,sent:true},S.settings||{});S.log=S.log||{answers:[]};S.log.answers=S.log.answers||[];['accounts','projects','chats','notes','updates'].forEach(k=>S[k]=S[k]||[]);S.msgs=S.msgs||{};
- CAT=await hub.catalog();USER=await hub.user();INFO=await hub.info();ST=await hub.status();hub.prefs({ask:S.settings.ask,stop:S.settings.stop});syncNames();render(true)})();
+ CAT=await hub.catalog();USER=await hub.user();INFO=await hub.info();ST=await hub.status();hub.prefs({ask:S.settings.ask,stop:S.settings.stop,arch:ARCH()});syncNames();render(true)})();
 
 async function toggleCI(){const v=await hub.checkinsGet();await hub.checkinsSet(!v);const e=$('#cimsg');if(e)e.textContent=!v?'On':'Off'}
 setTimeout(async()=>{try{const e=$('#cimsg');if(e)e.textContent=(await hub.checkinsGet())?'On':'Off'}catch(x){}},500);setInterval(async()=>{try{const e=$('#cimsg');if(e&&e.textContent==='…')e.textContent=(await hub.checkinsGet())?'On':'Off'}catch(x){}},1500);
 
 const MCPIDS=['polar','claude','claudecode','chatgpt','codex','gemini','grok','perplexity','mistral','copilot','copilotgh','cursor','opencode','devin'];
 const ARCH=()=>{try{return JSON.parse(localStorage.getItem('nm.arch')||'[]')}catch(e){return[]}};
-function archAcct(id,on){let l=ARCH().filter(x=>x!==id);if(on)l.push(id);localStorage.setItem('nm.arch',JSON.stringify(l));hideModal();if(on&&screen==='open'&&openAcc===id){screen='connect'}render()}
+function archAcct(id,on){let l=ARCH().filter(x=>x!==id);if(on)l.push(id);localStorage.setItem('nm.arch',JSON.stringify(l));hub.prefs({arch:l});hideModal();if(on&&screen==='open'&&openAcc===id){screen='connect'}render()}
 
 let mcpName='Polar';
 async function mcpMake(){const e=$('#mcpmsg');if(e)e.textContent='Making a link for '+mcpName+'...';const p=await hub.mcpMake(mcpName);if(!p){if(e)e.textContent='Could not make a link. Sign in and try again.';return}try{await navigator.clipboard.writeText(p)}catch(x){}if(e)e.textContent='Prompt for '+mcpName+' copied. Paste it into that AI\'s chat.'}
 
 function aiMenu(id){return [{t:'Edit name, colour, picture',f:()=>acctEdit(id)},{t:'Archive (hide it, keep it)',f:()=>archAcct(id,true)},'-',{t:'Delete',red:1,f:()=>rmAcct(id)}]}
+
+const PCOL=['#7C6FD6','#E0884F','#4FA3C4','#C45FA0','#6BA368','#D1A43A'];
+function importAIProjects(){let ch=false;S.accounts.forEach(a=>{((ST[a.id]||{}).projects||[]).forEach(p=>{const ex=S.projects.find(x=>x.url===p.href);if(ex){if(!(ex.ai||[]).includes(a.id)){ex.ai=[...(ex.ai||[]),a.id];ch=true}return}
+ S.projects.push({id:uid(),n:p.title,c:PCOL[S.projects.length%PCOL.length],ai:[a.id],note:'From '+pName(a),tasks:[],url:p.href,src:'ai',at:Date.now()});ch=true})});if(ch)save()}

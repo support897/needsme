@@ -25,7 +25,7 @@ function ago(t){const s=(Date.now()-t)/1000;if(s<60)return 'just now';if(s<3600)
 const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 const whenTxt=t=>{const d=new Date(t),n=startDay(Date.now()),x=startDay(t),dd=(x-n)/D;return (dd===0?'Today':dd===1?'Tomorrow':d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}))+' '+clock(t)};
 const toLocalInput=t=>{const d=new Date(t-new Date(t).getTimezoneOffset()*60000);return d.toISOString().slice(0,16)};
-function addUpdate(accId,where,text,kind){S.updates.unshift({id:uid(),at:Date.now(),acc:accId,where:where||'',text:String(text).slice(0,400),kind:kind||'note'});S.updates=S.updates.slice(0,300);save()}
+function addUpdate(accId,where,text,kind){S.updates.unshift({id:uid(),at:Date.now(),acc:accId,where:where||'',text:String(text).slice(0,4000),kind:kind||'note'});S.updates=S.updates.slice(0,300);save()}
 /* progress maths */
 const pr=id=>S.projects.find(p=>p.id===id);
 const prAll=p=>(p.tasks||[]).length,prDone=p=>(p.tasks||[]).filter(t=>t.done).length;

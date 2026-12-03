@@ -5,6 +5,13 @@ const UA = process.platform === 'win32' ? `Mozilla/5.0 (Windows NT 10.0; Win64; 
 nativeTheme.themeSource = 'light';
 app.userAgentFallback = UA; // looks like a normal browser so Apple/Google sign-in pages accept it
 app.setName('NeedsMe');
+const FFUA = process.platform === 'win32' ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0' : 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:133.0) Gecko/20100101 Firefox/133.0';
+const isGoogleAuth = (u) => { try { const h = new URL(u).hostname; return h === 'accounts.google.com' || h.endsWith('.accounts.google.com'); } catch { return false; } };
+app.on('web-contents-created', (_e, wc) => { // Google refuses sign-in in Electron look-alikes; on its sign-in pages only, speak as Firefox (the known working way)
+  const set = (u) => { try { wc.setUserAgent(isGoogleAuth(u) ? FFUA : UA); } catch {} };
+  wc.on('did-start-navigation', (_ev, u, _a, isMain) => { if (isMain === false) return; set(u); });
+  wc.on('will-redirect', (_ev, u) => set(u));
+});
 const APP_URL = 'https://support897.github.io/needsme/app/'; // real Needs Me sign-in: Apple, Google, email
 const AUTH_PART = 'persist:nm-account';
 let win, hubView, authView, views = {}, store = {}, status = {}, queues = {};
@@ -23,7 +30,7 @@ const send = (ch, d) => { try { hubView.webContents.send(ch, d); } catch {} };
 function viewFor(id, base) {
   if (views[id]) return views[id];
   const ses0 = session.fromPartition('persist:muse-' + id);
-  if (!ses0.__nmUA) { ses0.__nmUA = 1; ses0.setUserAgent(UA); ses0.setPreloads([path.join(__dirname, 'stealth-preload.js')]); ses0.webRequest.onBeforeSendHeaders((d, cb) => { const h = d.requestHeaders; h['sec-ch-ua'] = `"Chromium";v="${CHRM}", "Google Chrome";v="${CHRM}", "Not=A?Brand";v="24"`; h['sec-ch-ua-mobile'] = '?0'; h['sec-ch-ua-platform'] = process.platform === 'win32' ? '"Windows"' : '"macOS"'; cb({ requestHeaders: h }); }); }
+  if (!ses0.__nmUA) { ses0.__nmUA = 1; ses0.setUserAgent(UA); ses0.setPreloads([path.join(__dirname, 'stealth-preload.js')]); ses0.webRequest.onBeforeSendHeaders((d, cb) => { const h = d.requestHeaders; if (isGoogleAuth(d.url)) { for (const k of Object.keys(h)) if (/^sec-ch-ua/i.test(k)) delete h[k]; h['User-Agent'] = FFUA; return cb({ requestHeaders: h }); } h['sec-ch-ua'] = `"Chromium";v="${CHRM}", "Google Chrome";v="${CHRM}", "Not=A?Brand";v="24"`; h['sec-ch-ua-mobile'] = '?0'; h['sec-ch-ua-platform'] = process.platform === 'win32' ? '"Windows"' : '"macOS"'; cb({ requestHeaders: h }); }); }
   const v = new WebContentsView({ webPreferences: { partition: 'persist:muse-' + id } });
   const wc = v.webContents;
   wc.setWindowOpenHandler(({ url }) => {
@@ -93,6 +100,8 @@ const SCAN = `(()=>{
   const lim=tail.match(/(usage limit|rate limit|limit reached|reached (your|the) (message|usage)|try again later|something went wrong|network error|upgrade to continue|out of (credits|messages)|too many requests)/i);
   if(lim)out.needs.push({kind:'stopped',why:'Stopped: "'+lim[0]+'"'});
   out.tail=tail;
+  out.projects=[];const ps=new Set();
+  for(const a of document.querySelectorAll('a[href]')){const h=a.href||'';if(!/\/(projects?\/[^\/?#]+|g\/g-p-[^\/]+(\/project)?|spaces?\/[^\/?#]+|gems\/view\/[^\/?#]+|collections\/[^\/?#]+)/i.test(h)||ps.has(h))continue;const t=(a.innerText||a.getAttribute('aria-label')||'').trim().split('\n')[0];if(!t||t.length<2||/^(new|all|view|see|create)/i.test(t))continue;ps.add(h);out.projects.push({title:t.slice(0,80),href:h});if(out.projects.length>=60)break}
   const LAST=['[data-message-author-role="assistant"]','.font-claude-response','[data-is-streaming]','.font-claude-message','message-content','model-response','[data-testid="bot-message"]','[data-content="ai-message"]','.prose','.markdown'];
   for(const q of LAST){const els=[...document.querySelectorAll(q)].filter(e=>(e.innerText||'').trim());if(els.length){out.last=(els[els.length-1].innerText||'').trim();out.lastN=els.length;break}}
   out.busy=!![...document.querySelectorAll('button,[role=button]')].find(b=>b.offsetParent&&(/^(stop|stop generating|stop response)$/i.test((b.innerText||'').trim())||/^stop/i.test(b.getAttribute('aria-label')||'')));
@@ -101,7 +110,7 @@ const SCAN = `(()=>{
   return out})()`;
 function notify(title, body, id, url, ai) {
   if (!Notification.isSupported() || !body) return;
-  const n = new Notification({ title, body: String(body).slice(0, 1000) });
+  const n = new Notification({ title, body: String(body).slice(0, 4000) });
   n.on('click', () => { win.show(); send('navigate', { id, url, ai }); });
   n.show();
 }
@@ -131,13 +140,17 @@ async function scanOne(a) {
   if (!r.signedOut && prev.last !== undefined && !r.busy && r.last && r.last !== prev.last && r.last !== prev.notified) {
     const asked = items.some(i => i.kind === 'question');
     if (!asked && ((prev.busy && nf.done !== false) || (!prev.busy && nf.msgs !== false && !win.isFocused()))) { notify(name, r.last, a.id, url); r.notified = r.last; }
-    if (r.last !== prev.last && r.last !== prev.loggedLast && use.updates !== false) { send('aiupdate', { id: a.id, text: r.last.slice(0, 400) }); r.loggedLast = r.last; }
+    if (r.last !== prev.last && r.last !== prev.loggedLast && use.updates !== false) { send('aiupdate', { id: a.id, text: r.last.slice(0, 4000) }); r.loggedLast = r.last; }
   }
-  const before = JSON.stringify([(status[a.id]||{}).busy, (status[a.id]||{}).keys, ((status[a.id]||{}).convos||[]).length]);
-  status[a.id] = { busy: r.busy, keys: items.map(i => i.why), items, convos: r.convos, tail: r.tail, last: r.last || prev.last || '', notified: r.notified || prev.notified, loggedLast: r.loggedLast || prev.loggedLast, dismissed };
-  if (before !== JSON.stringify([r.busy, items.map(i => i.why), (r.convos || []).length])) send('status'); // redraw only when something really changed, not every minute
+  const before = JSON.stringify([(status[a.id]||{}).busy, (status[a.id]||{}).keys, ((status[a.id]||{}).convos||[]).length, ((status[a.id]||{}).projects||[]).map(x=>x.href)]);
+  status[a.id] = { busy: r.busy, keys: items.map(i => i.why), items, convos: r.convos, projects: r.projects || [], tail: r.tail, last: r.last || prev.last || '', notified: r.notified || prev.notified, loggedLast: r.loggedLast || prev.loggedLast, dismissed };
+  if (before !== JSON.stringify([r.busy, items.map(i => i.why), (r.convos || []).length, (r.projects || []).map(x => x.href)])) send('status'); // redraw only when something really changed, not every minute
 }
-async function scanAll() { for (const a of accounts()) await scanOne(a); }
+async function scanAll() {
+  let made = 0;
+  for (const a of accounts()) { if ((prefs.arch || []).includes(a.id)) continue; if (!views[a.id] && made < 4) { try { viewFor(a.id, baseOf(a.id)); made++; } catch {} } }
+  for (const a of accounts()) { if ((prefs.arch || []).includes(a.id)) continue; await scanOne(a); }
+}
 ipcMain.handle('status', () => status);
 ipcMain.handle('rescan', () => scanAll());
 ipcMain.handle('dismiss', (_e, { id, why }) => { const s = status[id]; if (!s) return; s.dismissed[why] = true; s.items = s.items.filter(i => i.why !== why); s.keys = s.items.map(i => i.why); send('status'); });
@@ -275,14 +288,20 @@ async function push(t) {
     body: JSON.stringify({ fields: { json: { stringValue: body }, updated: { integerValue: String(store._at || Date.now()) }, device: { stringValue: process.platform } } }) });
   if (!r.ok) throw new Error('write ' + r.status);
 }
+let reloadT = null;
+function softReload() { // never reload the window while the user is typing (that was the flash + lost typing box)
+  clearTimeout(reloadT);
+  const go = async () => { try { const typing = await hubView.webContents.executeJavaScript("(()=>{const a=document.activeElement;return !!(a&&(a.isContentEditable||a.tagName==='INPUT'||a.tagName==='TEXTAREA'))})()"); if (typing) { reloadT = setTimeout(go, 4000); return; } hubView.webContents.reload(); } catch {} };
+  reloadT = setTimeout(go, 600);
+}
 async function syncNow() {
   if (syncing || !signedIn) return; syncing = true;
   try {
     const t = await idToken(); if (!t) { setSync('waiting', 'Waiting for sign in'); return; }
     const remote = await pull(t), mine = store._at || 0;
     if (remote && remote.json && remote.at > mine) {
-      const s = JSON.parse(remote.json); s._at = remote.at; store = s; persist(); setSync('ok', 'Synced');
-      try { hubView.webContents.reload(); } catch {}
+      const s = JSON.parse(remote.json); s._at = remote.at; const same = JSON.stringify({ ...s, _at: 0 }) === JSON.stringify({ ...store, _at: 0 }); store = s; persist(); setSync('ok', 'Synced');
+      if (!same) softReload();
     } else if (!remote || mine > remote.at || (mine && !remote.at)) {
       if (!mine) store._at = Date.now();
       await push(t); setSync('ok', 'Synced');
@@ -309,7 +328,7 @@ async function sharedSync(t) {
     }
     if (changed) {
       store.accounts = next; store.goneAcc = gone; store._at = Date.now(); persist();
-      try { hubView.webContents.reload(); } catch {}
+      softReload();
       await push(t).catch(() => {});
     }
   } finally { sharedBusy = false; }
