@@ -291,7 +291,7 @@ async function push(t) {
 let reloadT = null;
 function softReload() { // never reload the window while the user is typing (that was the flash + lost typing box)
   clearTimeout(reloadT);
-  const go = async () => { try { const typing = await hubView.webContents.executeJavaScript("(()=>{const a=document.activeElement;return !!(a&&(a.isContentEditable||a.tagName==='INPUT'||a.tagName==='TEXTAREA'))})()"); if (typing) { reloadT = setTimeout(go, 4000); return; } hubView.webContents.reload(); } catch {} };
+  const go = async () => { try { if (Object.values(views).some(v => { try { return v.webContents.isFocused(); } catch { return false; } })) { reloadT = setTimeout(go, 4000); return; } const typing = await hubView.webContents.executeJavaScript("(()=>{const a=document.activeElement;return !!(a&&(a.isContentEditable||a.tagName==='INPUT'||a.tagName==='TEXTAREA'))})()"); if (typing) { reloadT = setTimeout(go, 4000); return; } hubView.webContents.reload(); } catch {} };
   reloadT = setTimeout(go, 600);
 }
 async function syncNow() {
